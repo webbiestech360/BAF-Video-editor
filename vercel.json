@@ -3,16 +3,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://YOUR-BACKEND-URL.onrender.com/api/$1"
-    },
-    {
-      "source": "/uploads/(.*)",
-      "destination": "https://YOUR-BACKEND-URL.onrender.com/uploads/$1"
-    },
-    {
-      "source": "/exports/(.*)",
-      "destination": "https://YOUR-BACKEND-URL.onrender.com/exports/$1"
+      "source": "/((?!sfx/).*)",
+      "destination": "/index.html"
     }
   ]
 }

@@ -22,6 +22,11 @@ import {
   TEXT_STYLES,
   VIDEO_EFFECT_TYPES
 } from "./data/catalog.js";
+import {
+  analyzeInBrowser,
+  exportInBrowser,
+  probeVideoInBrowser
+} from "./utils/clientEngine.js";
 
 const DEFAULT_TIMELINE = {
   aspectRatio: "3:4",
@@ -178,11 +183,20 @@ export default function App() {
     setExportResult(null);
     setAiStatus("");
     try {
-      const form = new FormData();
-      form.append("video", file);
-      const res = await fetch("/api/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
+      let data = null;
+      try {
+        const form = new FormData();
+        form.append("video", file);
+        const res = await fetch("/api/upload", { method: "POST", body: form });
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch {
+        // No backend (e.g. Vercel static deploy) -> use browser mode
+      }
+      if (!data) {
+        data = await probeVideoInBrowser(file);
+      }
       setVideo(data);
       setCurrentTime(0);
       setIsPlaying(false);
@@ -234,19 +248,31 @@ export default function App() {
     setIsAnalyzing(true);
     setAiStatus("Analyzing video hooks, beats, and viral moments...");
     try {
-      const res = await fetch("/api/ai-analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          videoId: video.id,
+      let plan;
+      if (video.isLocalBrowser) {
+        plan = await analyzeInBrowser({
+          file: video.file,
+          duration: video.duration,
           apiKey,
           model: aiModel,
           presetStyle: activeFormatId,
           customPrompt: aiPrompt
-        })
-      });
-      const plan = await res.json();
-      if (!res.ok) throw new Error(plan.error || "AI analysis failed");
+        });
+      } else {
+        const res = await fetch("/api/ai-analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            videoId: video.id,
+            apiKey,
+            model: aiModel,
+            presetStyle: activeFormatId,
+            customPrompt: aiPrompt
+          })
+        });
+        plan = await res.json();
+        if (!res.ok) throw new Error(plan.error || "AI analysis failed");
+      }
 
       const chosenTextStyle =
         TEXT_STYLES.find((s) => s.id === plan.textStyleId) || timeline.textStyle;
@@ -278,13 +304,22 @@ export default function App() {
     setIsExporting(true);
     setExportResult(null);
     try {
-      const res = await fetch("/api/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId: video.id, timeline })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Export failed");
+      let data;
+      if (video.isLocalBrowser) {
+        data = await exportInBrowser({
+          videoUrl: video.url,
+          timeline,
+          colorCss: activeColorPreset.css
+        });
+      } else {
+        const res = await fetch("/api/export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoId: video.id, timeline })
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Export failed");
+      }
       setExportResult(data);
     } catch (err) {
       alert(`Export error: ${err.message}`);
