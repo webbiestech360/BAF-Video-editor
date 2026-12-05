@@ -321,13 +321,9 @@ function drawMultiColorCaption(ctx, cap, st, dims, t) {
  */
 export async function exportInBrowser({ videoUrl, timeline, colorCss }) {
   const dims =
-    timeline.aspectRatio === "9:16"
-      ? { w: 720, h: 1280 }
-      : timeline.aspectRatio === "16:9"
-        ? { w: 1280, h: 720 }
-        : timeline.aspectRatio === "1:1"
-          ? { w: 720, h: 720 }
-          : { w: 720, h: 960 };
+    timeline.exportQuality === "4k" || timeline.exportQuality === "1080p"
+      ? { w: 1080, h: 1920 }
+      : { w: 720, h: 1280 };
 
   const canvas = document.createElement("canvas");
   canvas.width = dims.w;

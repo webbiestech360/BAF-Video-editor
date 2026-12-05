@@ -93,24 +93,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   return header + lines.join("\n") + "\n";
 }
 
-function getTargetDimensions(aspectRatio, quality, origW, origH) {
+function getTargetDimensions(_aspectRatio, quality) {
   const is4k = quality === "4k";
   const is1080 = quality === "1080p";
-  switch (aspectRatio) {
-    case "3:4":
-      return is4k ? { width: 2160, height: 2880 } : is1080 ? { width: 1080, height: 1440 } : { width: 720, height: 960 };
-    case "9:16":
-      return is4k ? { width: 2160, height: 3840 } : is1080 ? { width: 1080, height: 1920 } : { width: 720, height: 1280 };
-    case "16:9":
-      return is4k ? { width: 3840, height: 2160 } : is1080 ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
-    case "1:1":
-      return is4k ? { width: 2160, height: 2160 } : is1080 ? { width: 1440, height: 1440 } : { width: 960, height: 960 };
-    default: {
-      const w = origW % 2 === 0 ? origW : origW - 1;
-      const h = origH % 2 === 0 ? origH : origH - 1;
-      return { width: Math.max(320, w), height: Math.max(320, h) };
-    }
-  }
+  return is4k
+    ? { width: 2160, height: 3840 }
+    : is1080
+      ? { width: 1080, height: 1920 }
+      : { width: 720, height: 1280 };
 }
 
 function buildColorFilter(timeline) {

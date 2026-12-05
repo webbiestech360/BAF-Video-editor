@@ -29,7 +29,7 @@ import {
 } from "./utils/clientEngine.js";
 
 const DEFAULT_TIMELINE = {
-  aspectRatio: "3:4",
+  aspectRatio: "9:16",
   exportQuality: "4k",
   colorPreset: "hdr_4k_aura",
   brightness: 0,
@@ -214,7 +214,7 @@ export default function App() {
     const chosenStyle = TEXT_STYLES.find((s) => s.id === fmt.textStyleId) || fmt.textStyle || TEXT_STYLES[0];
     setTimeline((prev) => ({
       ...prev,
-      aspectRatio: fmt.aspectRatio || prev.aspectRatio,
+      aspectRatio: "9:16",
       colorPreset: fmt.colorPreset || prev.colorPreset,
       vignette: fmt.vignette ?? prev.vignette,
       sharpen: fmt.sharpen ?? prev.sharpen,
@@ -658,18 +658,13 @@ export default function App() {
                 </div>
 
                 <div className="section-title" style={{ marginTop: 16 }}>
-                  Aspect Ratio
+                  Format Size
                 </div>
-                <div className="card-grid-2">
-                  {["3:4", "9:16", "16:9", "1:1"].map((ar) => (
-                    <button
-                      key={ar}
-                      className={`preset-card ${timeline.aspectRatio === ar ? "active" : ""}`}
-                      onClick={() => setTimeline((p) => ({ ...p, aspectRatio: ar }))}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: 12.5 }}>{ar}</div>
-                    </button>
-                  ))}
+                <div className="preset-card active">
+                  <div style={{ fontWeight: 700, fontSize: 12.5 }}>📱 9:16 Vertical Shorts (Only)</div>
+                  <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>
+                    YouTube Shorts · Reels · TikTok
+                  </div>
                 </div>
               </>
             )}
@@ -1034,7 +1029,7 @@ export default function App() {
             <input
               type="password"
               className="input"
-              placeholder="Gemini API Key (pre-configured in .env)"
+              placeholder="Gemini API Key (Auto-Configured)"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               style={{ marginBottom: 6 }}
