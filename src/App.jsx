@@ -68,7 +68,9 @@ export default function App() {
   const [sfxCategory, setSfxCategory] = useState("All");
 
   // AI settings
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("aura_gemini_key") || "");
+  const [apiKey, setApiKey] = useState(
+    () => localStorage.getItem("aura_gemini_key") || import.meta.env.VITE_GEMINI_API_KEY || ""
+  );
   const [aiModel, setAiModel] = useState("gemini-3.5-flash-lite");
   const [aiPrompt, setAiPrompt] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);

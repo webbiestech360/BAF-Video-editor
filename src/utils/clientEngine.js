@@ -42,7 +42,9 @@ export async function analyzeInBrowser({ file, duration, apiKey, model, presetSt
   const isAura = presetStyle === "aura_edit";
 
   if (!apiKey || !apiKey.trim()) {
-    return buildLocalFallbackPlan(duration, isAura);
+    const fb = buildLocalFallbackPlan(duration, isAura);
+    fb.warning = "No Gemini API Key found — paste your key in the Right Panel (or add VITE_GEMINI_API_KEY in Vercel)";
+    return fb;
   }
 
   try {
@@ -128,8 +130,9 @@ Rules:
       );
       if (resp.ok) {
         const json = await resp.json();
-        const txt = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        parsed = JSON.parse(txt);
+        const raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+        parsed = JSON.parse(cleaned);
         usedModel = m;
         break;
       }

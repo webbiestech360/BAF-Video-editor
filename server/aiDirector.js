@@ -317,7 +317,7 @@ Rules for PRO VIRAL AUTO-EDITING:
     }
     if (!response) throw lastErr;
 
-    const rawText = response.text || "";
+    const rawText = (response.text || "{}").replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
     const parsed = JSON.parse(rawText);
 
     // Sanitize SFX IDs and timestamps
