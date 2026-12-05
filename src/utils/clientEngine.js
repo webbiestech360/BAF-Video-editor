@@ -242,7 +242,12 @@ function seekVideo(vid, time) {
 }
 
 function drawMultiColorCaption(ctx, cap, st, dims, t) {
-  const fontSize = Math.round(dims.h * 0.052);
+  const textLen = String(cap.text || "").length;
+  // Dynamic font size: scale down for long text, up for short text
+  // Base: 5.2% of canvas height, adjusted by text length
+  const baseFontSize = dims.h * 0.052;
+  const lenFactor = Math.max(0.45, Math.min(1.15, 28 / Math.max(textLen, 1)));
+  const fontSize = Math.round(baseFontSize * lenFactor);
   const rawFont = (st.fontFamily || "Montserrat, sans-serif").split(",")[0].replace(/['"]/g, "").trim();
   ctx.font = `${st.italic ? "italic " : ""}900 ${fontSize}px "${rawFont}", Impact, Arial Black, sans-serif`;
   ctx.textBaseline = "middle";
@@ -255,12 +260,13 @@ function drawMultiColorCaption(ctx, cap, st, dims, t) {
   const hlSet = new Set((cap.highlightWords || []).map((w) => w.toUpperCase()));
   const spaceW = ctx.measureText(" ").width;
 
-  // Wrap into max 2 lines
-  const maxLineW = dims.w * 0.86;
+  // Wrap into max 2 lines with overflow protection
+  const maxLineW = dims.w * 0.90;
   const lines = [[]];
   let curW = 0;
   words.forEach((word) => {
     const w = ctx.measureText(word).width;
+    // If a single word is too long, force split it or allow overflow
     if (lines[lines.length - 1].length > 0 && curW + spaceW + w > maxLineW) {
       lines.push([word]);
       curW = w;
@@ -269,6 +275,79 @@ function drawMultiColorCaption(ctx, cap, st, dims, t) {
       curW += (lines[lines.length - 1].length > 1 ? spaceW : 0) + w;
     }
   });
+
+  // If text still too wide after wrapping, progressively reduce font size
+  let maxLineWidth = 0;
+  lines.forEach((lineWords) => {
+    const totalW = lineWords.reduce((acc, w) => acc + ctx.measureText(w).width, 0) +
+      Math.max(0, lineWords.length - 1) * spaceW;
+    maxLineWidth = Math.max(maxLineWidth, totalW);
+  });
+
+  // If the widest line exceeds bounds, shrink font and recalculate
+  if (maxLineWidth > maxLineW && fontSize > 20) {
+    const shrinkFactor = maxLineW / maxLineWidth;
+    const newFontSize = Math.round(fontSize * shrinkFactor * 0.95);
+    ctx.font = `${st.italic ? "italic " : ""}900 ${newFontSize}px "${rawFont}", Impact, Arial Black, sans-serif`;
+    // Recalculate measurements with new font size
+    const spaceW2 = ctx.measureText(" ").width;
+    const lines2 = [[]];
+    let curW2 = 0;
+    words.forEach((word) => {
+      const w = ctx.measureText(word).width;
+      if (lines2[lines2.length - 1].length > 0 && curW2 + spaceW2 + w > maxLineW) {
+        lines2.push([word]);
+        curW2 = w;
+      } else {
+        lines2[lines2.length - 1].push(word);
+        curW2 += (lines2[lines2.length - 1].length > 1 ? spaceW2 : 0) + w;
+      }
+    });
+    // Use the recalculated lines and font size
+    const lineH2 = newFontSize * 1.18;
+    const baseY2 = st.position === "top" ? dims.h * 0.15 : st.position === "bottom" ? dims.h * 0.83 : dims.h * 0.5;
+    const startY2 = baseY2 - ((lines2.length - 1) * lineH2) / 2;
+
+    ctx.save();
+    ctx.translate(dims.w / 2, baseY2);
+    ctx.scale(popScale, popScale);
+    ctx.translate(-dims.w / 2, -baseY2);
+
+    let hlIdx2 = 0;
+    lines2.forEach((lineWords, li) => {
+      const totalW2 = lineWords.reduce((acc, w) => acc + ctx.measureText(w).width, 0) +
+        Math.max(0, lineWords.length - 1) * spaceW2;
+      let x = (dims.w - totalW2) / 2;
+      const y = startY2 + li * lineH2;
+
+      lineWords.forEach((word) => {
+        const ww = ctx.measureText(word).width;
+        const clean = word.replace(/[^A-Za-z0-9+]/g, "").toUpperCase();
+        const isHl = hlSet.has(clean) || hlSet.has(word.toUpperCase());
+        const fill = isHl
+          ? hlIdx2++ % 2 === 0
+            ? st.highlightColor || "#FF1E1E"
+            : st.secondaryColor || "#FFE600"
+          : st.primaryColor || "#FFFFFF";
+        const glow = isHl ? fill : st.glowColor || "#FF1E1E";
+
+        ctx.textAlign = "left";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(4, newFontSize * 0.14);
+        ctx.strokeStyle = st.strokeColor || "#000000";
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = isHl ? 24 : 14;
+        ctx.strokeText(word, x, y);
+        ctx.fillStyle = fill;
+        ctx.fillText(word, x, y);
+        ctx.shadowBlur = 0;
+
+        x += ww + spaceW2;
+      });
+    });
+    ctx.restore();
+    return;
+  }
 
   const baseY = st.position === "top" ? dims.h * 0.15 : st.position === "bottom" ? dims.h * 0.83 : dims.h * 0.5;
   const lineH = fontSize * 1.18;
@@ -404,9 +483,15 @@ export async function exportInBrowser({ videoUrl, timeline, colorCss }) {
     await seekVideo(vid, seg.start);
     await vid.play();
     await new Promise((resolve) => {
+      let resolved = false;
+      let rafId;
+
       const draw = () => {
+        if (resolved) return;
         const t = vid.currentTime;
         if (t >= seg.end || vid.ended) {
+          resolved = true;
+          cancelAnimationFrame(rafId);
           vid.pause();
           resolve();
           return;
@@ -486,9 +571,9 @@ export async function exportInBrowser({ videoUrl, timeline, colorCss }) {
           ctx.shadowBlur = 0;
         }
 
-        requestAnimationFrame(draw);
+        rafId = requestAnimationFrame(draw);
       };
-      requestAnimationFrame(draw);
+      rafId = requestAnimationFrame(draw);
     });
   }
 

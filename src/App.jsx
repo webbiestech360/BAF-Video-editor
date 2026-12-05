@@ -90,6 +90,7 @@ export default function App() {
   // Export state
   const [isUploading, setIsUploading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
   const [exportResult, setExportResult] = useState(null);
 
   const videoRef = useRef(null);
@@ -304,6 +305,7 @@ export default function App() {
   const handleExport = async () => {
     if (!video) return alert("Please upload a video first!");
     setIsExporting(true);
+    setExportProgress(0);
     setExportResult(null);
     try {
       let data;
@@ -311,7 +313,8 @@ export default function App() {
         data = await exportInBrowser({
           videoUrl: video.url,
           timeline,
-          colorCss: activeColorPreset.css
+          colorCss: activeColorPreset.css,
+          onProgress: (pct) => setExportProgress(pct)
         });
       } else {
         const res = await fetch("/api/export", {
@@ -327,6 +330,7 @@ export default function App() {
       alert(`Export error: ${err.message}`);
     } finally {
       setIsExporting(false);
+      setExportProgress(0);
     }
   };
 
@@ -469,6 +473,15 @@ export default function App() {
           ? { bottom: "12%" }
           : { top: "46%", transform: "translateY(-50%)" };
 
+    const len = cap.text.length;
+    // Auto font size using vw units (more widely supported than cqw)
+    // Scales down for long text, up for short text, with min/max bounds
+    const autoSize =
+      len > 30 ? "clamp(14px, 4.2vw, 20px)" :
+      len > 22 ? "clamp(16px, 5.2vw, 24px)" :
+      len > 14 ? "clamp(18px, 6.2vw, 28px)" :
+                 "clamp(20px, 7.2vw, 32px)";
+
     return (
       <div
         key={`${cap.id || "hook"}_${cap.text}_${st.id}`}
@@ -477,7 +490,8 @@ export default function App() {
           ...posStyle,
           fontFamily: st.fontFamily,
           fontStyle: st.italic ? "italic" : "normal",
-          fontSize: "clamp(18px, 3vw, 28px)",
+          fontSize: autoSize,
+          wordBreak: "break-word",
           WebkitTextStroke: `1.5px ${st.strokeColor || "#000"}`
         }}
       >
@@ -566,7 +580,11 @@ export default function App() {
             disabled={!video || isExporting}
           >
             <Download size={14} />
-            {isExporting ? "Rendering MP4..." : "Export MP4"}
+            {isExporting
+              ? exportProgress > 0
+                ? `Rendering ${exportProgress}%...`
+                : "Rendering Video..."
+              : "Export Video"}
           </button>
 
           {exportResult?.exportUrl && (
