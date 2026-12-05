@@ -445,19 +445,13 @@ export default function App() {
   }, [currentTime, timeline.hook, timeline.captions]);
 
   const stageAspectStyle = useMemo(() => {
-    switch (timeline.aspectRatio) {
-      case "3:4":
-        return { aspectRatio: "3 / 4", width: "min(360px, 100%)" };
-      case "9:16":
-        return { aspectRatio: "9 / 16", width: "min(290px, 100%)" };
-      case "16:9":
-        return { aspectRatio: "16 / 9", width: "min(620px, 100%)" };
-      case "1:1":
-        return { aspectRatio: "1 / 1", width: "min(400px, 100%)" };
-      default:
-        return { aspectRatio: "3 / 4", width: "min(360px, 100%)" };
-    }
-  }, [timeline.aspectRatio]);
+    return {
+      aspectRatio: "9 / 16",
+      height: "calc(100% - 54px)",
+      width: "auto",
+      maxWidth: "100%"
+    };
+  }, []);
 
   const duration = video?.duration || 10;
 
