@@ -114,7 +114,11 @@ Rules:
 - "captions": Align strictly to exact spoken audio onset timestamps (1-4 words each).
 - "effects" & "sfx": Place 10-16 advanced viral effects & 10-16 punchy SFX!`;
 
-    const tryModels = [model || "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
+    const tryModels = [
+      model || "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash"
+    ];
     let parsed = null;
     let usedModel = tryModels[0];
     for (const m of tryModels) {
@@ -141,6 +145,7 @@ Rules:
         const err = await resp.text();
         throw new Error(err);
       }
+      await new Promise((r) => setTimeout(r, 1200));
     }
     if (!parsed) throw new Error("Gemini models busy");
 

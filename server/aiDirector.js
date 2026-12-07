@@ -291,14 +291,17 @@ Rules for PRO VIRAL AUTO-EDITING:
 
     contentParts.push({ text: prompt });
 
-    const tryModels = [model, "gemini-3.5-flash", "gemini-2.5-flash"].filter(
-      (m, idx, arr) => m && arr.indexOf(m) === idx
-    );
+    const tryModels = [
+      model || "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash"
+    ];
 
     let response = null;
-    let usedModel = model;
+    let usedModel = tryModels[0];
     let lastErr = null;
-    for (const m of tryModels) {
+    for (let i = 0; i < tryModels.length; i++) {
+      const m = tryModels[i];
       try {
         response = await ai.models.generateContent({
           model: m,
@@ -313,6 +316,7 @@ Rules for PRO VIRAL AUTO-EDITING:
         if (!msg.includes("503") && !msg.includes("UNAVAILABLE") && !msg.includes("429")) {
           throw err;
         }
+        await new Promise((r) => setTimeout(r, 1200));
       }
     }
     if (!response) throw lastErr;

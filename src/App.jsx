@@ -1054,8 +1054,6 @@ export default function App() {
             >
               <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Default · 500 RPD)</option>
               <option value="gemini-3.5-flash">gemini-3.5-flash</option>
-              <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             </select>
             <input
               className="input"
