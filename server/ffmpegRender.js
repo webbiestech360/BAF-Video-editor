@@ -34,9 +34,9 @@ function buildAssSubtitles({ hook, captions, textStyle, watermark, width, height
   const outlineAss = hexToAssColor(textStyle?.strokeColor || "#000000");
   const glowAss = hexToAssColor(textStyle?.glowColor || textStyle?.highlightColor || "#FF1E1E", "55");
   const italic = textStyle?.italic ? -1 : 0;
-  const fontSize = Math.round(height * (textStyle?.sizeScale || 0.058));
+  const fontSize = Math.round(width * 0.072);
   const align = textStyle?.position === "bottom" ? 2 : textStyle?.position === "top" ? 8 : 5;
-  const marginV = textStyle?.position === "center" ? 0 : Math.round(height * 0.1);
+  const marginV = textStyle?.position === "center" ? 0 : Math.round(height * 0.12);
 
   const header = `[Script Info]
 ScriptType: v4.00+
@@ -46,7 +46,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${fontName},${fontSize},${primaryAss},${secondaryAss},${outlineAss},${glowAss},-1,${italic},0,0,100,100,1,0,1,3,3,${align},30,30,${marginV},1
+Style: Default,${fontName},${fontSize},${primaryAss},${secondaryAss},${outlineAss},${glowAss},-1,${italic},0,0,100,100,1,0,1,4,3,${align},60,60,${marginV},1
 Style: Watermark,${fontName},${Math.round(height * 0.026)},&H33FFFFFF,&H33FFFFFF,&H55000000,&H00000000,-1,0,0,0,100,100,1,0,1,2,1,2,20,20,${Math.round(height * 0.04)},1
 
 [Events]
@@ -227,8 +227,14 @@ export async function renderVideoWithFFmpeg({
     "setsar=1"
   ];
 
-  // Dynamic zoom/shake/flash/rgb_split effects
-  const effects = mappedEffects;
+  // Dynamic zoom/shake/flash/rgb_split effects (guard end > start + 0.02 so FFmpeg between() never fails)
+  const effects = mappedEffects
+    .map((e) => ({
+      ...e,
+      start: Math.max(0, Number(e.start) || 0),
+      end: Math.max(0, Number(e.end) || 0)
+    }))
+    .filter((e) => e.end > e.start + 0.02);
   const zoomRanges = effects.filter((e) => e.type === "zoom_punch" || e.type === "smooth_zoom");
   if (zoomRanges.length > 0) {
     // Apply subtle dynamic crop-zoom during zoom intervals
@@ -371,7 +377,7 @@ export async function renderVideoWithFFmpeg({
     "-map", "[vout]",
     ...audioMap,
     "-c:v", "libx264",
-    "-preset", "veryfast",
+    "-preset", timeline.exportQuality === "4k" ? "superfast" : "veryfast",
     "-crf", "20",
     "-pix_fmt", "yuv420p",
     "-movflags", "+faststart",

@@ -241,7 +241,8 @@ app.post("/api/export", async (req, res) => {
       exportUrl: `/exports/${outName}`
     });
   } catch (err) {
-    res.status(500).json({ error: err.message || "FFmpeg export failed" });
+    const detail = err.stderr ? err.stderr.split("\n").slice(-8).join(" | ") : err.message;
+    res.status(500).json({ error: detail || "FFmpeg export failed" });
   }
 });
 
