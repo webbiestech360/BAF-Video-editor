@@ -1,12 +1,28 @@
 import ffmpegPath from "ffmpeg-static";
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 
 const FFMPEG_BIN = ffmpegPath || "ffmpeg";
 
-const execFileAsync = promisify(execFile);
+function runFfmpeg(args) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(FFMPEG_BIN, args, { windowsHide: true });
+    let tail = "";
+    proc.stderr.on("data", (chunk) => {
+      tail = (tail + chunk.toString()).slice(-3000);
+    });
+    proc.on("error", reject);
+    proc.on("close", (code) => {
+      if (code === 0) resolve();
+      else {
+        const err = new Error(`FFmpeg exited with code ${code}`);
+        err.stderr = tail;
+        reject(err);
+      }
+    });
+  });
+}
 
 function hexToAssColor(hex = "#ffffff", alpha = "00") {
   const clean = hex.replace("#", "").padEnd(6, "F");
@@ -384,7 +400,7 @@ export async function renderVideoWithFFmpeg({
     outputPath
   );
 
-  await execFileAsync(FFMPEG_BIN, args, { maxBuffer: 25 * 1024 * 1024 });
+  await runFfmpeg(args);
 
   // Clean up temporary ASS file
   fs.unlink(assPath, () => {});
