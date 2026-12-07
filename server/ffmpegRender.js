@@ -259,8 +259,7 @@ export async function renderVideoWithFFmpeg({
       .join("+");
     const zoomScale = 1.14;
     vFilters.push(
-      `crop=w='if(${betweenExpr},iw/${zoomScale},iw)':h='if(${betweenExpr},ih/${zoomScale},ih)':x='(iw-out_w)/2':y='(ih-out_h)/2'`,
-      `scale=${width}:${height}`
+      `crop=w='if(${betweenExpr},iw/${zoomScale},iw)':h='if(${betweenExpr},ih/${zoomScale},ih)':x='(iw-out_w)/2':y='(ih-out_h)/2'`
     );
   }
 
@@ -270,9 +269,11 @@ export async function renderVideoWithFFmpeg({
       .map((e) => `between(t,${e.start.toFixed(2)},${e.end.toFixed(2)})`)
       .join("+");
     vFilters.push(
-      `crop=w=iw-16:h=ih-16:x='8+if(${shakeCond},8*sin(t*75),0)':y='8+if(${shakeCond},8*cos(t*63),0)'`,
-      `scale=${width}:${height}`
+      `crop=w=iw-16:h=ih-16:x='8+if(${shakeCond},8*sin(t*75),0)':y='8+if(${shakeCond},8*cos(t*63),0)'`
     );
+  }
+  if (zoomRanges.length > 0 || shakeRanges.length > 0) {
+    vFilters.push(`scale=${width}:${height}`);
   }
 
   const flashRanges = effects.filter((e) => e.type === "flash");
@@ -393,6 +394,7 @@ export async function renderVideoWithFFmpeg({
     "-map", "[vout]",
     ...audioMap,
     "-c:v", "libx264",
+    "-threads", "4",
     "-preset", timeline.exportQuality === "4k" ? "superfast" : "veryfast",
     "-crf", "20",
     "-pix_fmt", "yuv420p",

@@ -30,7 +30,7 @@ import {
 
 const DEFAULT_TIMELINE = {
   aspectRatio: "9:16",
-  exportQuality: "4k",
+  exportQuality: "1080p",
   colorPreset: "hdr_4k_aura",
   brightness: 0,
   contrast: 1,
